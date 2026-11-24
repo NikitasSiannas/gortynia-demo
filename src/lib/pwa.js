@@ -93,6 +93,22 @@ export async function subscribePush(villageIds) {
     } catch {}
 }
 
+/**
+ * Αν η συσκευή έχει ήδη ενεργές ειδοποιήσεις, τις «δένει» με τον συνδεδεμένο χρήστη
+ * (ώστε να έρχεται «Εγκρίθηκε η εκδήλωσή σας» και, στους διαχειριστές, «Για έγκριση»). Αθόρυβα.
+ */
+export async function relinkPushToUser() {
+    try {
+        const sub = await currentSubscription();
+        if (!sub || Notification.permission !== "granted") return;
+        const json = sub.toJSON();
+        await supabase.rpc("save_push_subscription", {
+            p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth,
+            p_village_ids: savedVillageIds(),
+        });
+    } catch {}
+}
+
 export async function unsubscribePush() {
     const sub = await currentSubscription();
     if (!sub) return;

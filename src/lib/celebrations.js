@@ -172,3 +172,11 @@ export function downloadIcs(c, village) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+
+/** Απόσταση σε χιλιόμετρα (σε ευθεία) ανάμεσα σε δύο σημεία { lat, lon }. */
+export function distanceKm(a, b) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+}

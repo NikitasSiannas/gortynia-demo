@@ -14,14 +14,14 @@ import Featured from "./components/Featured";
 import Gallery from "./components/Gallery";
 import ArtistPicker from "./components/ArtistPicker";
 import Backdrop, { PHOTOS, useBackdropIndex } from "./components/Backdrop";
-import { CELEBRATION_TYPES, FIELD_ROLE, PREFECTURES, styleFor, todayIso } from "./lib/celebrations";
+import { CELEBRATION_TYPES, FIELD_ROLE, PREFECTURES, distanceKm, styleFor, todayIso } from "./lib/celebrations";
 import {
     checkIsAdmin, createCelebration, deleteCelebration, isDatabaseEnabled, loadAll, loadMusicians,
     reviewCelebration, updateCelebration,
 } from "./lib/data";
 import { signOut, useAuth } from "./lib/useAuth";
 import { useTheme } from "./lib/theme";
-import { isIos, useInstallPrompt } from "./lib/pwa";
+import { isIos, relinkPushToUser, useInstallPrompt } from "./lib/pwa";
 
 // Γενικό: ταιριάζει η οθόνη με ένα media query; (ενημερώνεται όταν γυρίζει το κινητό)
 function useMedia(query) {
@@ -95,6 +95,9 @@ export default function App() {
     const [dateTo, setDateTo] = useState("");
     const [artists, setArtists] = useState([]); // επιλεγμένοι καλλιτέχνες (ονόματα)
     const [artistsOpen, setArtistsOpen] = useState(false);
+    const [near, setNear] = useState(null); // { lat, lon } της συσκευής (μόνο αφού το ζητήσει ο χρήστης)
+    const [radius, setRadius] = useState(30); // χλμ
+    const [locating, setLocating] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
     // Κινητό, χάρτης: ανοιχτό το πλήρες πάνελ φίλτρων πάνω στον χάρτη;
     const [mapFiltersOpen, setMapFiltersOpen] = useState(false);
@@ -167,6 +170,7 @@ export default function App() {
             }
         });
         if (user) {
+            relinkPushToUser();
             reload();
             reloadMusicians();
         }
@@ -209,6 +213,7 @@ export default function App() {
                 if (!types.has(c.celebration_type)) return false;
                 if (prefecture && v?.prefecture !== prefecture) return false;
                 if (region && v?.region !== region) return false;
+                if (near && (!v || distanceKm(near, v) > radius)) return false;
                 if (q) {
                     const hay = normalize([v?.name, v?.region, v?.prefecture, c.dj, c.front_singer, c.clarinet_player, c.violin_player, c.bouzouki_player].filter(Boolean).join(" "));
                     if (!hay.includes(q)) return false;
@@ -219,7 +224,7 @@ export default function App() {
                 a.celebration_date.localeCompare(b.celebration_date) ||
                 (villageById[a.village_id]?.name || "").localeCompare(villageById[b.village_id]?.name || "", "el")
             );
-    }, [visible, mode, hasDateFilter, rangeStart, rangeEnd, types, prefecture, region, search, villageById]);
+    }, [visible, mode, hasDateFilter, rangeStart, rangeEnd, types, prefecture, region, near, radius, search, villageById]);
 
     // Καλλιτέχνες που εμφανίζονται στις εκδηλώσεις, με πλήθος εκδηλώσεων και ρόλους
     const artistIndex = useMemo(() => {
@@ -249,8 +254,8 @@ export default function App() {
     }, [filtered]);
 
     const mapVillages = useMemo(
-        () => villages.filter((v) => (!prefecture || v.prefecture === prefecture) && (!region || v.region === region)),
-        [villages, prefecture, region]
+        () => villages.filter((v) => (!prefecture || v.prefecture === prefecture) && (!region || v.region === region) && (!near || distanceKm(near, v) <= radius)),
+        [villages, prefecture, region, near, radius]
     );
     // Δήμοι του επιλεγμένου νομού (για το φίλτρο)
     const municipalities = useMemo(
@@ -284,8 +289,28 @@ export default function App() {
         setRegion("");
         setTypes(new Set(CELEBRATION_TYPES));
         setArtists([]);
+        setNear(null);
     };
-    const filtersActive = Boolean(search || hasDateFilter || prefecture || region || artists.length || types.size !== CELEBRATION_TYPES.length);
+    const filtersActive = Boolean(search || hasDateFilter || prefecture || region || artists.length || near || types.size !== CELEBRATION_TYPES.length);
+
+    // «Κοντά μου»: η θέση της συσκευής ζητιέται μόνο όταν πατηθεί το κουμπί και δεν αποθηκεύεται/στέλνεται πουθενά
+    const locate = () => {
+        if (!("geolocation" in navigator)) return notify("Η συσκευή δεν υποστηρίζει εντοπισμό θέσης");
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setLocating(false);
+                setNear({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+            },
+            (err) => {
+                setLocating(false);
+                notify(err.code === 1
+                    ? "Δεν δόθηκε άδεια τοποθεσίας — ενεργοποιήστε την από τις ρυθμίσεις"
+                    : "Δεν βρέθηκε η τοποθεσία — δοκιμάστε ξανά (ανοιχτό GPS;)");
+            },
+            { enableHighAccuracy: false, timeout: 12000, maximumAge: 5 * 60 * 1000 }
+        );
+    };
     // Από την καρτέλα εκδήλωσης: «δείξε μου όλες τις εμφανίσεις αυτού του καλλιτέχνη»
     const showArtist = (name) => {
         setArtists([name]);
@@ -491,6 +516,34 @@ export default function App() {
         </div>
     );
 
+    const RADII = [5, 10, 15, 20, 30, 40, 50, 75, 100, 150];
+    const nearControl = near ? (
+        <div className="flex items-center gap-1.5 rounded-full bg-sky-50 py-1 pl-3 pr-1 text-xs text-sky-900 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-500/30">
+            <span className="shrink-0 font-semibold">📍 Έως</span>
+            <input
+                type="range"
+                min={0}
+                max={RADII.length - 1}
+                step={1}
+                value={Math.max(0, RADII.indexOf(radius))}
+                onChange={(e) => setRadius(RADII[Number(e.target.value)])}
+                className="min-w-0 flex-1 accent-sky-600"
+                aria-label="Ακτίνα απόστασης σε χιλιόμετρα"
+            />
+            <span className="w-[3.25rem] shrink-0 text-right font-semibold tabular-nums">{radius} χλμ</span>
+            <button onClick={locate} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-sky-100 dark:hover:bg-sky-500/20" aria-label="Ανανέωση θέσης" title="Ανανέωση θέσης">⟳</button>
+            <button onClick={() => setNear(null)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-sky-100 dark:hover:bg-sky-500/20" aria-label="Κατάργηση φίλτρου απόστασης" title="Κατάργηση">✕</button>
+        </div>
+    ) : (
+        <button
+            onClick={locate}
+            disabled={locating}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-50 py-1.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-200 transition hover:bg-sky-100 disabled:opacity-60 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30"
+        >
+            {locating ? "Εντοπισμός θέσης…" : "📍 Κοντά μου — εκδηλώσεις σε ακτίνα από εμένα"}
+        </button>
+    );
+
     const filters = (
         <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -522,6 +575,8 @@ export default function App() {
             <input type="search" placeholder="🔍  Χωριό ή μουσικός…" value={search} onChange={(e) => setSearch(e.target.value)} className="field" />
 
             {typeChips()}
+
+            {nearControl}
 
             {/* Καλλιτέχνες: επιλογή ενός ή περισσότερων → μόνο οι εκδηλώσεις όπου θα βρίσκονται */}
             <div className="rounded-2xl bg-stone-100/80 dark:bg-stone-900 p-2">
@@ -629,6 +684,7 @@ export default function App() {
                     index={i}
                     active={c.village_id === selectedVillageId}
                     onSelect={() => openDetail(c.id)}
+                    distance={near && villageById[c.village_id] ? distanceKm(near, villageById[c.village_id]) : null}
                 />
             ))}
         </div>
@@ -650,6 +706,8 @@ export default function App() {
             onSelectVillage={setSelectedVillageId}
             onOpenEvent={openDetail}
             fitKey={`${prefecture}|${region}`}
+            userPos={near}
+            radiusKm={radius}
             visible
         />
     );
@@ -723,8 +781,19 @@ export default function App() {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
                                     <div className="min-w-0 flex-1">{typeChips(true)}</div>
+                                    {!near && (
+                                        <button
+                                            onClick={locate}
+                                            disabled={locating}
+                                            className="flex h-8 shrink-0 items-center justify-center rounded-full bg-sky-600 px-2.5 text-xs font-semibold text-white disabled:opacity-60"
+                                            aria-label="Κοντά μου"
+                                            title="Εκδηλώσεις κοντά μου"
+                                        >
+                                            {locating ? "…" : "📍"}
+                                        </button>
+                                    )}
                                     <button
                                         onClick={() => setMapFiltersOpen(true)}
                                         className="relative flex h-8 shrink-0 items-center gap-1 rounded-full bg-stone-900 px-2.5 text-xs font-semibold text-white dark:bg-amber-500 dark:text-stone-900"
@@ -736,11 +805,12 @@ export default function App() {
                                     </button>
                                 </div>
                             )}
+                            {!mapFiltersOpen && near && <div className="mt-1.5">{nearControl}</div>}
                             {!mapFiltersOpen && (
                                 <p className="mt-1.5 px-1 text-[11px] text-stone-500 dark:text-stone-400">
                                     {filtered.length === 0
                                         ? "Καμία εκδήλωση με αυτά τα φίλτρα"
-                                        : `${filtered.length} ${filtered.length === 1 ? "εκδήλωση" : "εκδηλώσεις"} στον χάρτη · ${({ upcoming: "επερχόμενες", weekend: "αυτό το Σαβ/κο", all: "όλες" })[mode] || ""}${search ? ` · «${search}»` : ""}${artists.length ? ` · 🎤 ${artists.join(", ")}` : ""}`}
+                                        : `${filtered.length} ${filtered.length === 1 ? "εκδήλωση" : "εκδηλώσεις"} στον χάρτη · ${({ upcoming: "επερχόμενες", weekend: "αυτό το Σαβ/κο", all: "όλες" })[mode] || ""}${near ? ` · έως ${radius} χλμ` : ""}${search ? ` · «${search}»` : ""}${artists.length ? ` · 🎤 ${artists.join(", ")}` : ""}`}
                                 </p>
                             )}
                         </div>

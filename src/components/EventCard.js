@@ -46,7 +46,7 @@ export function StatusBadge({ status }) {
     );
 }
 
-export default function EventCard({ celebration, village, index, active, onSelect }) {
+export default function EventCard({ celebration, village, index, active, onSelect, distance }) {
     const s = styleFor(celebration.celebration_type);
     const { day, month, weekday } = dateParts(celebration.celebration_date);
     const rel = relativeLabel(celebration.celebration_date);
@@ -95,6 +95,9 @@ export default function EventCard({ celebration, village, index, active, onSelec
                     )}
                     {village?.prefecture && (
                         <span className="text-stone-400 dark:text-stone-500 text-xs">· {village.prefecture}</span>
+                    )}
+                    {distance != null && (
+                        <span className="text-xs font-medium text-sky-700 dark:text-sky-400">· 📍 {distance < 1 ? "<1" : Math.round(distance)} χλμ</span>
                     )}
                 </div>
                 <StatusBadge status={celebration.status} />

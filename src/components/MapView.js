@@ -168,6 +168,35 @@ function SizeAndFit({ villages, visible, hasTarget }) {
     return null;
 }
 
+// «Κοντά μου»: μπλε κουκκίδα στη θέση της συσκευής και κύκλος με την ακτίνα· ζουμάρει ώστε να χωράει ο κύκλος
+function UserLayer({ userPos, radiusKm, visible }) {
+    const map = useMap();
+    const layerRef = useRef(null);
+    useEffect(() => {
+        layerRef.current?.remove();
+        layerRef.current = null;
+        if (!userPos) return;
+        const ll = [userPos.lat, userPos.lon];
+        const circle = L.circle(ll, {
+            radius: radiusKm * 1000, color: "#0284c7", weight: 2, dashArray: "6 6",
+            fillColor: "#0ea5e9", fillOpacity: 0.07, interactive: false,
+        });
+        const dot = L.marker(ll, {
+            icon: L.divIcon({ className: "", html: `<div class="user-dot"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }),
+            keyboard: false, zIndexOffset: 2000, title: "Η θέση μου",
+        });
+        layerRef.current = L.layerGroup([circle, dot]).addTo(map);
+        if (!visible) return;
+        const t = setTimeout(() => {
+            map.invalidateSize();
+            if (map.getSize().x) map.flyToBounds(circle.getBounds(), { padding: [24, 24], duration: 0.8 });
+        }, 80);
+        return () => clearTimeout(t);
+    }, [userPos, radiusKm, visible, map]);
+    useEffect(() => () => layerRef.current?.remove(), []);
+    return null;
+}
+
 // Όταν αλλάζει το φίλτρο νομού/δήμου, ζουμάρουμε στην περιοχή
 function FitOnFilter({ villages, fitKey, visible }) {
     const map = useMap();
@@ -194,6 +223,7 @@ export default function MapView(props) {
             <SizeAndFit villages={villages} visible={visible} hasTarget={hasTarget} />
             <FitOnFilter villages={villages} fitKey={fitKey} visible={visible} />
             <ClusterLayer {...props} />
+            <UserLayer userPos={props.userPos} radiusKm={props.radiusKm} visible={visible} />
         </MapContainer>
     );
 }

@@ -1,5 +1,6 @@
 // POST /api/notify   { celebration_id, kind: "approved" | "pending" }
-// "approved": ο διαχειριστής ενέκρινε → ειδοποίηση σε όσους ακολουθούν το χωριό.
+// "approved": ο διαχειριστής ενέκρινε → ειδοποίηση σε όποιον την πρότεινε («Εγκρίθηκε η εκδήλωσή σας»)
+//             και σε όσους ακολουθούν το χωριό.
 // "pending":  ένας χρήστης πρόσθεσε εκδήλωση → ειδοποίηση στους διαχειριστές.
 const { TYPE_LABEL, adminClient, userFromRequest, isAdminEmail, formatDateEl, sendPush, subscribersForVillage } = require("./_lib");
 
@@ -25,14 +26,28 @@ module.exports = async (req, res) => {
         if (kind === "approved") {
             if (!(await isAdminEmail(db, user.email))) return res.status(403).json({ error: "Μόνο διαχειριστές" });
             if (c.status !== "approved") return res.status(400).json({ error: "Η εκδήλωση δεν είναι εγκεκριμένη" });
-            const subs = await subscribersForVillage(db, c.village_id);
+            // 1) Σε όποιον υπέβαλε την εκδήλωση (όλες οι συσκευές του με ενεργές ειδοποιήσεις)
+            let mine = [];
+            if (c.created_by) {
+                const { data } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", c.created_by);
+                mine = data || [];
+            }
+            const sentOwner = await sendPush(db, mine, {
+                title: `✅ Εγκρίθηκε η εκδήλωσή σας`,
+                body: `${label} · ${village}\n📅 ${when}`,
+                url: `/?e=${c.id}`,
+                tag: `event-${c.id}`,
+            });
+            // 2) Σε όσους ακολουθούν το χωριό (χωρίς να ξαναστείλουμε στις ίδιες συσκευές)
+            const mineSet = new Set(mine.map((s) => s.endpoint));
+            const subs = (await subscribersForVillage(db, c.village_id)).filter((s) => !mineSet.has(s.endpoint));
             const sent = await sendPush(db, subs, {
                 title: `Νέο: ${label} · ${village}`,
                 body: `📅 ${when}`,
                 url: `/?e=${c.id}`,
                 tag: `event-${c.id}`,
             });
-            return res.json({ sent });
+            return res.json({ sent: sent + sentOwner, owner: sentOwner });
         }
 
         if (kind === "pending") {
