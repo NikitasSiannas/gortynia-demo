@@ -82,7 +82,7 @@ export default function NotificationsModal({ villages, preselectVillageId, onClo
                     </ol>
                 </div>
             )}
-            {support === "unsupported" && <p className="text-sm">Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις.</p>}
+            {support === "unsupported" && <Unsupported />}
             {support === "not-configured" && <p className="text-sm">Οι ειδοποιήσεις δεν έχουν ρυθμιστεί ακόμα στον server.</p>}
             {support === "dev" && (
                 <p className="text-sm">Οι ειδοποιήσεις δουλεύουν στη δημοσιευμένη έκδοση (gortynia-demo.vercel.app), όχι στο <code>npm start</code>.</p>
@@ -140,3 +140,40 @@ export default function NotificationsModal({ villages, preselectVillageId, onClo
         </Modal>
     );
 }
+
+/** Γιατί δεν υποστηρίζονται οι ειδοποιήσεις σε αυτή τη συσκευή + τι να κάνει ο χρήστης. */
+function Unsupported() {
+    const ua = navigator.userAgent;
+    const iosMatch = ua.match(/OS (\d+)_(\d+)/);
+    const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const iosVer = iosMatch ? Number(iosMatch[1]) + Number(iosMatch[2]) / 100 : null;
+    const inApp = /FBAN|FBAV|FB_IAB|Instagram|Viber|Messenger|Line\/|wv\)/i.test(ua);
+    const missing = [
+        !("serviceWorker" in navigator) && "Service Worker",
+        !("PushManager" in window) && "Push",
+        !("Notification" in window) && "Notification",
+    ].filter(Boolean);
+
+    let advice;
+    if (inApp) {
+        advice = "Η σελίδα άνοιξε μέσα σε Viber/Facebook/Messenger, που δεν επιτρέπουν ειδοποιήσεις. Πατήστε ⋮ ή ⋯ → «Άνοιγμα σε Chrome/Safari» και ενεργοποιήστε από εκεί (ή από την εγκατεστημένη εφαρμογή).";
+    } else if (ios && iosVer && iosVer < 16.4) {
+        advice = `Το iPhone έχει iOS ${iosMatch[1]}.${iosMatch[2]}. Οι ειδοποιήσεις για εφαρμογές από την οθόνη Αφετηρίας χρειάζονται iOS 16.4 ή νεότερο: Ρυθμίσεις → Γενικά → Ενημέρωση λογισμικού.`;
+    } else if (ios) {
+        advice = "Στο iPhone: ανοίξτε το site στο Safari → Κοινοποίηση ⬆️ → «Προσθήκη στην οθόνη Αφετηρίας», και ενεργοποιήστε τις ειδοποιήσεις από το εικονίδιο της εφαρμογής (όχι από το Safari).";
+    } else {
+        advice = "Ανοίξτε το site στο Chrome (ή Firefox/Samsung Internet) και ενημερώστε τον browser στην τελευταία έκδοση. Σε ιδιωτική/ανώνυμη περιήγηση οι ειδοποιήσεις δεν λειτουργούν.";
+    }
+
+    return (
+        <div className="space-y-2 text-sm text-stone-700 dark:text-stone-200">
+            <p>Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις.</p>
+            <p className="rounded-xl bg-amber-50 p-3 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{advice}</p>
+            <p className="break-words text-[10px] text-stone-400">
+                Λείπει: {missing.join(", ") || "—"} · {isStandaloneNow() ? "εφαρμογή" : "browser"} · {ua}
+            </p>
+        </div>
+    );
+}
+
+const isStandaloneNow = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
