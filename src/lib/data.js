@@ -113,6 +113,8 @@ export async function createCelebration(values, musicians) {
     if (error) throw error;
     await proposeNewMusicians(values, musicians);
     if (data.status === "pending") notifyServer(data.id, "pending");
+    // Ο διαχειριστής καταχωρεί απευθείας (εγκεκριμένη) → ειδοποίηση σε όλους, όπως και με την έγκριση
+    else if (data.status === "approved") notifyServer(data.id, "approved");
     return data;
 }
 

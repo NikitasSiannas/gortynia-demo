@@ -1,5 +1,5 @@
 /* Service worker: λειτουργία χωρίς σύνδεση (βασική) και ειδοποιήσεις push. */
-const VERSION = "v3";
+const VERSION = "v4";
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 

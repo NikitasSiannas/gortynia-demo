@@ -13,6 +13,7 @@ import Welcome from "./components/Welcome";
 import Featured from "./components/Featured";
 import Gallery from "./components/Gallery";
 import ArtistPicker from "./components/ArtistPicker";
+import PushPrompt from "./components/PushPrompt";
 import Backdrop, { PHOTOS, useBackdropIndex } from "./components/Backdrop";
 import { CELEBRATION_TYPES, FIELD_ROLE, PREFECTURES, distanceKm, styleFor, todayIso } from "./lib/celebrations";
 import {
@@ -850,6 +851,8 @@ export default function App() {
                     </div>
                 </nav>
             )}
+
+            {!notifOpen && <PushPrompt notify={notify} bottomOffset={!isDesktop} />}
 
             {toast && (
                 <div key={toast.key} className="fixed left-1/2 top-5 z-[1200] max-w-[90vw] -translate-x-1/2 rounded-full bg-stone-900 dark:bg-white dark:text-stone-900 px-5 py-2.5 text-center text-sm text-white shadow-2xl animate-toast">
