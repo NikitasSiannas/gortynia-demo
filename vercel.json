@@ -12,10 +12,7 @@
   "headers": [
     {
       "source": "/sw.js",
-      "functions": {
-    "api/ingest.js": { "maxDuration": 60 }
-  },
-  "headers": [
+      "headers": [
         { "key": "Cache-Control", "value": "no-cache" },
         { "key": "Service-Worker-Allowed", "value": "/" }
       ]
