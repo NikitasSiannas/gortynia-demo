@@ -59,8 +59,8 @@ export default function EventCard({ celebration, village, index, active, onSelec
             tabIndex={0}
             role="button"
             aria-label={`${village?.name}, ${s.label}, ${formatDate(celebration.celebration_date)}`}
-            style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
-            className={`group relative flex gap-3 rounded-2xl border p-3 cursor-pointer animate-fade-in-up outline-none
+            style={{ animationDelay: `${Math.min(index, 12) * 45}ms`, "--glow": `${s.color}88` }}
+            className={`card-glow group relative flex gap-3 rounded-2xl border p-3 cursor-pointer animate-fade-in-up outline-none
                 bg-white/90 dark:bg-stone-900/80 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg
                 focus-visible:ring-2 focus-visible:ring-amber-500
                 ${active ? "ring-2 ring-amber-500 border-transparent shadow-lg" : "border-stone-200/80 dark:border-stone-700/60"}
@@ -68,7 +68,7 @@ export default function EventCard({ celebration, village, index, active, onSelec
         >
             {/* Ημερομηνία */}
             <div
-                className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl py-2 text-white shadow-inner"
+                className="date-tile flex w-14 shrink-0 flex-col items-center justify-center rounded-xl py-2 text-white shadow-md"
                 style={{ background: s.color }}
             >
                 <span className="text-[10px] uppercase tracking-wider opacity-90">{weekday}</span>

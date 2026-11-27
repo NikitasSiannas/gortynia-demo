@@ -3,6 +3,46 @@ import Modal from "./Modal";
 import { Roles } from "./EventCard";
 import { ROLE_LABEL, formatDate, formatTime, styleFor } from "../lib/celebrations";
 import { addAdmin, listAdmins, listUsers, removeAdmin, reviewMusician } from "../lib/data";
+import { supabase } from "../supabaseClient";
+
+/** «Αναζήτηση τώρα»: τρέχει την αυτόματη άντληση (κανονικά τρέχει μόνη της κάθε πρωί). */
+function IngestBox({ onDone }) {
+    const [busy, setBusy] = useState(false);
+    const [result, setResult] = useState(null);
+    const go = async () => {
+        setBusy(true);
+        setResult(null);
+        try {
+            const { data } = await supabase.auth.getSession();
+            const r = await fetch("/api/ingest", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+            const j = await r.json();
+            if (!r.ok) throw new Error(j.error || r.status);
+            setResult(j);
+            await onDone?.();
+        } catch (e) {
+            setResult({ error: e.message });
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <div className="mb-4 rounded-2xl bg-gradient-to-r from-amber-50 to-rose-50 p-3 text-sm ring-1 ring-amber-200/70 dark:from-amber-500/10 dark:to-rose-500/10 dark:ring-amber-500/20">
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 flex-1 text-stone-700 dark:text-stone-200">
+                    🤖 <strong>Αυτόματη άντληση</strong> από 26 πηγές (τοπικά sites, δήμοι, Google News) κάθε πρωί. Ό,τι βρεθεί έρχεται εδώ για έγκριση.
+                </p>
+                <button onClick={go} disabled={busy} className="btn-primary shrink-0 text-sm disabled:opacity-60">{busy ? "Αναζήτηση…" : "🔎 Αναζήτηση τώρα"}</button>
+            </div>
+            {result && (
+                <p className="mt-2 text-xs text-stone-600 dark:text-stone-300">
+                    {result.error
+                        ? `⚠️ ${result.error}`
+                        : `Εξετάστηκαν ${result.candidates} νέα άρθρα σε ${result.seconds}″ · ${result.created} νέες εκδηλώσεις · ${result.musicians} νέοι μουσικοί${result.sources?.some((s) => s.error) ? ` · ${result.sources.filter((s) => s.error).length} πηγές δεν απάντησαν` : ""}`}
+                </p>
+            )}
+        </div>
+    );
+}
 
 function MusiciansTab({ musicians, onChanged }) {
     const [busy, setBusy] = useState(null);
@@ -113,7 +153,7 @@ function AdminsTab({ currentEmail }) {
 const fmtDateTime = (iso) =>
     iso ? new Date(iso).toLocaleString("el-GR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
-export default function AdminPanel({ celebrations, villageById, musicians = [], onMusiciansChanged, currentEmail, onReview, onOpen, onClose }) {
+export default function AdminPanel({ celebrations, villageById, musicians = [], onMusiciansChanged, onReload, currentEmail, onReview, onOpen, onClose }) {
     const [tab, setTab] = useState("pending");
     const [users, setUsers] = useState(null);
     const [usersError, setUsersError] = useState("");
@@ -169,6 +209,8 @@ export default function AdminPanel({ celebrations, villageById, musicians = [], 
             {tab === "musicians" && <MusiciansTab musicians={musicians} onChanged={onMusiciansChanged} />}
             {tab === "admins" && <AdminsTab currentEmail={currentEmail} />}
 
+            {tab === "pending" && <IngestBox onDone={async () => { await onReload?.(); await onMusiciansChanged?.(); }} />}
+
             {(tab === "pending" || tab === "rejected") && (
                 <div className="space-y-3">
                     {list.length === 0 && (
@@ -195,8 +237,9 @@ export default function AdminPanel({ celebrations, villageById, musicians = [], 
                                 <div className="mt-2 rounded-xl bg-stone-50 dark:bg-stone-800/70 p-3 text-sm space-y-1">
                                     <p>👤 <strong>{c.created_by_email || "👋 Επισκέπτης (χωρίς email)"}</strong></p>
                                     {c.submitter_comment
-                                        ? <p>💬 {c.submitter_comment}</p>
+                                        ? <p className="break-words">💬 {c.submitter_comment}</p>
                                         : <p className="text-stone-400">Χωρίς σχόλιο</p>}
+                                    {c.source_url && <p className="truncate">📰 <a href={c.source_url} target="_blank" rel="noreferrer" className="text-amber-700 underline dark:text-amber-400">Άνοιγμα της ανακοίνωσης</a></p>}
                                     {c.admin_note && <p className="text-red-700 dark:text-red-300">Σημείωσή σας: {c.admin_note}</p>}
                                 </div>
                                 <div className="mt-2 text-sm"><Roles celebration={c} /></div>

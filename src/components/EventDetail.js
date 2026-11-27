@@ -85,6 +85,11 @@ export default function EventDetail({ celebration, village, canEdit, isAdmin, on
                 </div>
 
                 {celebration.notes && <p className="rounded-2xl bg-stone-50 dark:bg-stone-800/60 p-3 text-sm italic text-stone-600 dark:text-stone-300">{celebration.notes}</p>}
+                {celebration.source_url && (
+                    <a href={celebration.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-400">
+                        📰 Πηγή: {(() => { try { return new URL(celebration.source_url).hostname.replace(/^www\./, ""); } catch { return "ανακοίνωση"; } })()}
+                    </a>
+                )}
 
                 <div className="text-sm text-stone-700 dark:text-stone-200"><Roles celebration={celebration} compact onArtist={onArtist} /></div>
 

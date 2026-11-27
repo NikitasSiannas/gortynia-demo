@@ -273,3 +273,20 @@ create policy "musicians: διαχειριστές διαγράφουν" on publ
 -- ΟΡΙΣΜΟΣ ΔΙΑΧΕΙΡΙΣΤΗ — τρέξτε ξεχωριστά, με το δικό σας email:
 --   insert into public.admins (email) values ('to-email-sas@example.com');
 -- ---------------------------------------------------------------------
+
+-- ---------- Αυτόματη άντληση εκδηλώσεων (api/ingest.js) ----------
+-- Σύνδεσμος της ανακοίνωσης από την οποία προήλθε η εκδήλωση (εμφανίζεται ως «Πηγή»)
+alter table public.celebrations add column if not exists source_url text check (char_length(source_url) <= 1000);
+-- Άρθρα που έχουν ήδη εξεταστεί (για να μην ξαναδιαβάζονται)
+create table if not exists public.import_log (
+    url            text primary key,
+    source         text,
+    title          text,
+    outcome        text,          -- event | duplicate | musicians | incomplete | skipped
+    note           text,
+    celebration_id bigint references public.celebrations(id) on delete set null,
+    created_at     timestamptz not null default now()
+);
+alter table public.import_log enable row level security;
+drop policy if exists "import_log: διαχειριστές διαβάζουν" on public.import_log;
+create policy "import_log: διαχειριστές διαβάζουν" on public.import_log for select to authenticated using (public.is_admin());

@@ -2,7 +2,7 @@
 // "approved": ο διαχειριστής ενέκρινε → ειδοποίηση σε όποιον την πρότεινε («Εγκρίθηκε η εκδήλωσή σας»)
 //             και σε όσους ακολουθούν το χωριό.
 // "pending":  ένας χρήστης πρόσθεσε εκδήλωση → ειδοποίηση στους διαχειριστές.
-const { TYPE_LABEL, adminClient, userFromRequest, isAdminEmail, formatDateEl, sendPush, subscribersForVillage } = require("./_lib");
+const { TYPE_LABEL, adminClient, userFromRequest, isAdminEmail, formatDateEl, sendPush, subscribersForVillage, adminSubscriptions } = require("./_lib");
 
 module.exports = async (req, res) => {
     if (req.method !== "POST") return res.status(405).json({ error: "POST μόνο" });
@@ -52,13 +52,7 @@ module.exports = async (req, res) => {
 
         if (kind === "pending") {
             if (c.created_by !== user.id || c.status !== "pending") return res.status(403).json({ error: "Όχι" });
-            const { data: admins } = await db.from("admins").select("email");
-            const emails = (admins || []).map((a) => a.email.toLowerCase());
-            if (emails.length === 0) return res.json({ sent: 0 });
-            const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
-            const adminIds = (users?.users || []).filter((u) => emails.includes((u.email || "").toLowerCase())).map((u) => u.id);
-            if (adminIds.length === 0) return res.json({ sent: 0 });
-            const { data: subs } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", adminIds);
+            const subs = await adminSubscriptions(db);
             const sent = await sendPush(db, subs || [], {
                 title: `Για έγκριση: ${label} · ${village}`,
                 body: `${c.created_by_email || ""} — ${when}${c.submitter_comment ? `\n💬 ${c.submitter_comment}` : ""}`,

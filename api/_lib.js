@@ -78,11 +78,23 @@ async function subscribersForVillage(db, villageId) {
     return data;
 }
 
+/** Συνδρομές ειδοποιήσεων των διαχειριστών (με βάση το email τους). */
+async function adminSubscriptions(db) {
+    const { data: admins } = await db.from("admins").select("email");
+    const emails = (admins || []).map((a) => a.email.toLowerCase());
+    if (emails.length === 0) return [];
+    const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
+    const ids = (users?.users || []).filter((u) => emails.includes((u.email || "").toLowerCase())).map((u) => u.id);
+    if (ids.length === 0) return [];
+    const { data: subs } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", ids);
+    return subs || [];
+}
+
 function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 module.exports = {
     SITE, TYPE_LABEL, publicClient, adminClient, userFromRequest, isAdminEmail,
-    formatDateEl, sendPush, subscribersForVillage, escapeHtml,
+    formatDateEl, sendPush, subscribersForVillage, adminSubscriptions, escapeHtml,
 };

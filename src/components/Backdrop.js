@@ -20,6 +20,10 @@ export const PHOTOS = [
 ];
 
 const INTERVAL = 14000;
+// Σπίθες που ανεβαίνουν στο φόντο (σταθερές θέσεις → ίδιες σε κάθε φόρτωση)
+const SPARKS = Array.from({ length: 16 }, (_, i) => ({
+    left: (i * 37 + 11) % 100, dur: 11 + ((i * 7) % 9), delay: -((i * 5.3) % 18), size: 3 + (i % 3) * 2,
+}));
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Ποια φωτογραφία φαίνεται. Αλλάζει μόνη της· paused = σταματά (π.χ. όσο είναι ανοιχτή η γκαλερί). */
@@ -60,6 +64,11 @@ export default function Backdrop({ index }) {
             {/* Πιο ανοιχτό στη μέση, ώστε η φωτογραφία να φαίνεται· σκούρο πάνω/κάτω για να διαβάζονται τα γράμματα */}
             <div className="absolute inset-0 bg-gradient-to-b from-stone-950/50 via-stone-950/0 to-stone-950/55 dark:from-black/70 dark:via-black/35 dark:to-black/75 transition-colors duration-700" />
             <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/30 to-transparent" />
+            <div className="sparks">
+                {SPARKS.map((s, i) => (
+                    <i key={i} style={{ left: `${s.left}%`, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s`, width: s.size, height: s.size }} />
+                ))}
+            </div>
         </div>
     );
 }

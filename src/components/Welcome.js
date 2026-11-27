@@ -1,4 +1,5 @@
 import { AuthForm } from "./AuthModal";
+import Festoon from "./Festoon";
 import { dateParts, formatDate, formatTime, styleFor } from "../lib/celebrations";
 
 /**
@@ -11,6 +12,7 @@ export default function Welcome({ photo, upcoming, villageById, linked, stats, d
 
     return (
         <div className="relative z-10 h-full overflow-y-auto overscroll-contain">
+            <Festoon className="opacity-95" />
             {/* Πού είναι η φωτογραφία του φόντου — διακριτικά, πάνω δεξιά */}
             <p className="pointer-events-none absolute right-4 top-[calc(0.6rem+env(safe-area-inset-top))] max-w-[60%] truncate text-right text-[10px] uppercase tracking-[0.2em] text-white/45 drop-shadow sm:right-6">
                 <span key={photo.key} className="animate-fade-in">📷 {photo.place} · {photo.region}</span>
@@ -20,7 +22,7 @@ export default function Welcome({ photo, upcoming, villageById, linked, stats, d
                 <div className="min-w-0 flex-1 text-white">
                     <div className="mt-6 flex items-center gap-4 sm:gap-5 animate-fade-in-up">
                         <img src="/icon-192.png" alt="" className="h-20 w-20 shrink-0 rounded-3xl shadow-xl ring-1 ring-white/30 sm:h-24 sm:w-24 lg:h-28 lg:w-28 short:!h-16 short:!w-16" />
-                        <h1 className="font-display text-5xl leading-[1.0] drop-shadow-xl sm:text-7xl lg:text-8xl short:!text-5xl">
+                        <h1 className="title-shine font-display text-5xl leading-[1.05] sm:text-7xl lg:text-8xl short:!text-5xl">
                             Πάμε<br />Πανηγύρι
                         </h1>
                     </div>

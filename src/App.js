@@ -13,6 +13,7 @@ import Welcome from "./components/Welcome";
 import Featured from "./components/Featured";
 import Gallery from "./components/Gallery";
 import ArtistPicker from "./components/ArtistPicker";
+import Festoon from "./components/Festoon";
 import PushPrompt from "./components/PushPrompt";
 import Backdrop, { PHOTOS, useBackdropIndex } from "./components/Backdrop";
 import { CELEBRATION_TYPES, FIELD_ROLE, PREFECTURES, distanceKm, styleFor, todayIso } from "./lib/celebrations";
@@ -432,6 +433,7 @@ export default function App() {
     // ---------- Κομμάτια της κεντρικής οθόνης ----------
     const header = (
         <header className="relative z-20 flex items-center justify-between gap-2 px-4 sm:px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] [@media(max-height:559px)]:pt-[calc(1.1rem+env(safe-area-inset-top))] pb-2 text-white">
+            <Festoon className="-z-10 opacity-90 short:!h-10" />
             {/* Πού είναι η φωτογραφία του φόντου — διακριτικά, στην πάνω δεξιά άκρη */}
             <p className="pointer-events-none absolute right-4 top-[calc(0.3rem+env(safe-area-inset-top))] max-w-[55%] truncate text-right text-[9px] uppercase tracking-[0.2em] text-white/40 drop-shadow sm:right-6 sm:text-[10px]">
                 <span key={photo.key} className="animate-fade-in">📷 {photo.place} · {photo.region}</span>
@@ -439,7 +441,7 @@ export default function App() {
             {/* Logo + τίτλος = κουμπί "Αρχική" */}
             <button onClick={goHome} className="group flex min-w-0 items-center gap-2 sm:gap-2.5 text-left animate-fade-in-down" aria-label="Αρχική">
                 <img src="/icon-192.png" alt="" className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl shadow-lg ring-1 ring-white/30 transition group-hover:scale-105 group-active:scale-95" />
-                <h1 className="min-w-0 font-display text-[1.25rem] min-[380px]:text-[1.45rem] sm:text-3xl leading-none drop-shadow-lg truncate">Πάμε Πανηγύρι</h1>
+                <h1 className="min-w-0 font-display text-[1.25rem] min-[380px]:text-[1.45rem] sm:text-3xl leading-tight title-shine truncate">Πάμε Πανηγύρι</h1>
             </button>
             <div className="flex shrink-0 items-center gap-1 min-[380px]:gap-1.5 sm:gap-2 animate-fade-in-down" style={{ animationDelay: "120ms" }}>
                 {canWrite && (
@@ -893,6 +895,7 @@ export default function App() {
                     villageById={villageById}
                     musicians={musicians}
                     onMusiciansChanged={reloadMusicians}
+                    onReload={reload}
                     currentEmail={user?.email}
                     onReview={review}
                     onOpen={(c) => { setAdminOpen(false); openDetail(c.id); }}

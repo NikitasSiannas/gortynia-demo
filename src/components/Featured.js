@@ -20,7 +20,7 @@ export default function Featured({ events, villageById, onOpen, compact = false 
                                 ring-1 ring-white/20 backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-black/45 animate-fade-in-up`}
                         >
                             <div className="flex items-center gap-3">
-                                <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl shadow-lg" style={{ background: s.color }}>
+                                <div className="date-tile flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl shadow-lg" style={{ background: s.color }}>
                                     <span className="font-display text-xl leading-none">{p.day}</span>
                                     <span className="text-[10px] uppercase">{p.month}</span>
                                 </div>
