@@ -14,7 +14,18 @@ export const DEFAULT_STYLE = { icon: null, color: "#6b7280", soft: "#f3f4f6", la
 export const styleFor = (type) => CELEBRATION_STYLE[type] || DEFAULT_STYLE;
 export const typeLabel = (type) => styleFor(type).label || type;
 
-export const PREFECTURES = ["Αρκαδία", "Αργολίδα", "Κορινθία", "Λακωνία", "Μεσσηνία", "Ηλεία", "Αχαΐα"];
+// Περιοχές (γεωγραφικά διαμερίσματα) και οι νομοί τους. Ποιες είναι ανοιχτές το ορίζει ο πίνακας «regions» στη βάση.
+export const AREAS = {
+    "Πελοπόννησος": ["Αρκαδία", "Αργολίδα", "Κορινθία", "Λακωνία", "Μεσσηνία", "Ηλεία", "Αχαΐα"],
+    "Κρήτη": ["Χανιά", "Ρέθυμνο", "Ηράκλειο", "Λασίθι"],
+};
+export const PREFECTURES = Object.values(AREAS).flat();
+export const areaOf = (prefecture) => Object.keys(AREAS).find((a) => AREAS[a].includes(prefecture)) || null;
+/** «Πελοπόννησο και Κρήτη» */
+export const areasText = (areas, acc = true) => {
+    const n = areas.map((a) => (acc ? { "Πελοπόννησος": "Πελοπόννησο" }[a] || a : a));
+    return n.length <= 1 ? n[0] || "" : `${n.slice(0, -1).join(", ")} και ${acc ? "την " : ""}${n[n.length - 1]}`;
+};
 
 /** «Βυτίνα, Δήμος Τρίπολης, Αρκαδία» */
 export const placeLabel = (v) => [v?.name, v?.region, v?.prefecture].filter(Boolean).join(", ");
@@ -94,7 +105,7 @@ export function shareUrl(celebration) {
 
 export const ROLE_LABEL = {
     singer: "Τραγούδι", clarinet: "Κλαρίνο", violin: "Βιολί", bouzouki: "Μπουζούκι",
-    laouto: "Λαούτο", santouri: "Σαντούρι", oud: "Ούτι", dj: "DJ",
+    laouto: "Λαούτο", santouri: "Σαντούρι", lyra: "Λύρα", oud: "Ούτι", dj: "DJ",
     percussion: "Κρουστά", keys: "Πλήκτρα", guitar: "Κιθάρα", flute: "Φλογέρα/Πίπιζα", band: "Συγκρότημα",
 };
 // Ποιο πεδίο της εκδήλωσης αντιστοιχεί σε ποιον ρόλο μουσικού

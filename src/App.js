@@ -16,7 +16,7 @@ import ArtistPicker from "./components/ArtistPicker";
 import Festoon from "./components/Festoon";
 import PushPrompt from "./components/PushPrompt";
 import Backdrop, { PHOTOS, useBackdropIndex } from "./components/Backdrop";
-import { CELEBRATION_TYPES, FIELD_ROLE, PREFECTURES, distanceKm, styleFor, todayIso } from "./lib/celebrations";
+import { AREAS, CELEBRATION_TYPES, FIELD_ROLE, areasText, distanceKm, styleFor, todayIso } from "./lib/celebrations";
 import {
     checkIsAdmin, createCelebration, deleteCelebration, isDatabaseEnabled, loadAll, loadMusicians,
     reviewCelebration, updateCelebration,
@@ -80,6 +80,7 @@ export default function App() {
     const listScrollRef = useRef(null);
 
     const [villages, setVillages] = useState([]);
+    const [areas, setAreas] = useState(["Πελοπόννησος"]); // ανοιχτές περιοχές (πίνακας regions)
     const [celebrations, setCelebrations] = useState([]);
     const [musicians, setMusicians] = useState([]);
     const [source, setSource] = useState(null);
@@ -126,6 +127,7 @@ export default function App() {
     const reload = useCallback(async () => {
         const result = await loadAll();
         setVillages(result.villages);
+        setAreas(result.areas?.length ? result.areas : ["Πελοπόννησος"]);
         setCelebrations(result.celebrations);
         setSource(result.source);
         setLoading(false);
@@ -422,6 +424,7 @@ export default function App() {
                         linked={detail}
                         stats={loading ? null : { upcoming: upcoming.length, villages: villages.length }}
                         dbEnabled={isDatabaseEnabled}
+                        areaText={areasText(areas)}
                         onGuest={() => { writeFlag("guest", sessionStorage); setGuest(true); }}
                         onGallery={() => setGalleryOpen(true)}
                     />
@@ -617,10 +620,12 @@ export default function App() {
                         <label className="block">
                             <span className="label">Νομός</span>
                             <select value={prefecture} onChange={(e) => { setPrefecture(e.target.value); setRegion(""); }} className="field py-1.5">
-                                <option value="">Όλη η Πελοπόννησος</option>
-                                {PREFECTURES.filter((p) => villages.some((v) => v.prefecture === p)).map((p) => (
-                                    <option key={p} value={p}>{p}</option>
-                                ))}
+                                <option value="">{areas.length > 1 ? "Όλες οι περιοχές" : `Όλη η ${areas[0] || "Ελλάδα"}`}</option>
+                                {areas.map((a) => {
+                                    const ps = (AREAS[a] || []).filter((p) => villages.some((v) => v.prefecture === p));
+                                    const opts = ps.map((p) => <option key={p} value={p}>{p}</option>);
+                                    return areas.length > 1 ? <optgroup key={a} label={a}>{opts}</optgroup> : opts;
+                                })}
                             </select>
                         </label>
                         <label className="block">

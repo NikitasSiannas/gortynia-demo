@@ -71,12 +71,16 @@ async function run({ dry = false, limit = 40 } = {}) {
         if (data.length < 1000) break;
     }
     const { data: musicians } = await db.from("musicians").select("name, roles, status").limit(5000);
-    const villageIndex = X.buildVillageIndex(villages);
+    // Κλειστές περιοχές (πίνακας regions): δεν διαβάζουμε τις πηγές τους ούτε βάζουμε εκδηλώσεις σε χωριά τους
+    const { data: regions } = await db.from("regions").select("area, enabled, prefectures");
+    const closed = new Set((regions || []).filter((r) => !r.enabled).flatMap((r) => r.prefectures || []));
+    const villageIndex = X.buildVillageIndex(villages.filter((v) => !closed.has(v.prefecture)));
     const musicianIndex = X.buildMusicianIndex(musicians || []);
 
     // 1) Ροές
-    const feeds = await pool(SOURCES, 8, async (s) => ({ s, items: parseRss(await get(s.url)) }));
-    const report = { sources: feeds.map((f, k) => ({ name: SOURCES[k].name, items: f.items?.length ?? 0, error: f.error })) };
+    const active = SOURCES.filter((s) => !s.prefecture || !closed.has(s.prefecture));
+    const feeds = await pool(active, 8, async (s) => ({ s, items: parseRss(await get(s.url)) }));
+    const report = { closed: [...closed], sources: feeds.map((f, k) => ({ name: active[k].name, items: f.items?.length ?? 0, error: f.error })) };
 
     // 2) Σχετικά άρθρα που δεν έχουμε ξαναδεί
     let candidates = [];
@@ -136,10 +140,11 @@ async function run({ dry = false, limit = 40 } = {}) {
                     r.alternatives.length && `υπάρχει και: ${r.alternatives.map((v) => `${v.name} (${v.prefecture})`).join(", ")}`,
                     r.musicians.fresh.length && `νέοι μουσικοί: ${r.musicians.fresh.map((m) => m.name).join(", ")}`,
                 ].filter(Boolean).join(" · ");
+                const { _extra, ...roleFields } = r.fields;
                 const row = {
                     village_id: r.village.id, celebration_type: r.type, celebration_date: r.date, start_time: r.time,
-                    ...r.fields,
-                    notes: c.title.slice(0, 300), status: "pending", source_url: c.link,
+                    ...roleFields,
+                    notes: `${c.title}${_extra ? ` — ${_extra}` : ""}`.slice(0, 480), status: "pending", source_url: c.link,
                     submitter_comment: `🤖 Αυτόματη εισαγωγή · ${c.source.name}${c.outlet ? ` (${c.outlet})` : ""}${remarks ? ` · ${remarks}` : ""}`.slice(0, 500),
                 };
                 if (dry) {

@@ -1,3 +1,4 @@
+import { AREAS } from "./celebrations";
 import { supabase } from "../supabaseClient";
 
 // Μορφή που χρησιμοποιεί όλο το UI:
@@ -55,7 +56,7 @@ async function loadFromCsv() {
             status: "approved",
             created_by: null,
         }));
-    return { villages, celebrations, source: "csv" };
+    return { villages, celebrations, areas: ["Πελοπόννησος"], source: "csv" };
 }
 
 /** Το Supabase επιστρέφει έως 1000 γραμμές ανά αίτημα — φέρνουμε σε σελίδες. */
@@ -70,12 +71,32 @@ async function fetchAll(table, columns, orderBy) {
     }
 }
 
+/**
+ * Ποιες περιοχές είναι ανοιχτές (πίνακας «regions»: τον αλλάζει ο διαχειριστής από το Supabase → Table Editor).
+ * Αν ο πίνακας δεν υπάρχει, όλες είναι ανοιχτές.
+ */
+async function loadRegions() {
+    const { data, error } = await supabase.from("regions").select("area, enabled, prefectures, sort").order("sort");
+    if (error || !data?.length) return null;
+    return data;
+}
+
 async function loadFromDatabase() {
-    const [villages, celebrations] = await Promise.all([
+    const [allVillages, allCelebrations, regions] = await Promise.all([
         fetchAll("villages", "id, name, region, prefecture, lat, lon", "name"),
         fetchAll("celebrations", "*", "celebration_date"),
+        loadRegions().catch(() => null),
     ]);
-    return { villages, celebrations, source: "db" };
+    if (!regions) {
+        const areas = Object.keys(AREAS).filter((a) => allVillages.some((v) => AREAS[a].includes(v.prefecture)));
+        return { villages: allVillages, celebrations: allCelebrations, areas, source: "db" };
+    }
+    const closed = new Set(regions.filter((r) => !r.enabled).flatMap((r) => r.prefectures || []));
+    const villages = allVillages.filter((v) => !closed.has(v.prefecture));
+    const ids = new Set(villages.map((v) => v.id));
+    const celebrations = allCelebrations.filter((c) => ids.has(c.village_id));
+    const areas = regions.filter((r) => r.enabled && villages.some((v) => (r.prefectures || []).includes(v.prefecture))).map((r) => r.area);
+    return { villages, celebrations, areas, source: "db" };
 }
 
 /** Φορτώνει από τη βάση· αν δεν υπάρχει ή αποτύχει, πέφτει πίσω στα CSV. */

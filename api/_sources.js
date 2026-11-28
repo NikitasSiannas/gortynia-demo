@@ -32,10 +32,18 @@ const SOURCES = [
     // Αχαΐα
     { name: "Aigio Voice", url: wpSearch("www.aigiovoice.gr"), prefecture: "Αχαΐα" },
     { name: "Tempo24", url: "https://www.tempo24.news/feed", prefecture: "Αχαΐα" },
+    // Κρήτη
+    { name: "Flashnews (Χανιά)", url: "https://www.flashnews.gr/feed", prefecture: "Χανιά" },
+    { name: "Zarpa News (Χανιά)", url: "https://www.zarpanews.gr/feed", prefecture: "Χανιά" },
+    { name: "Χανιώτικα Νέα", url: "https://www.haniotika-nea.gr/feed", prefecture: "Χανιά" },
+    { name: "Αγώνας της Κρήτης", url: "https://www.agonaskritis.gr/feed", prefecture: "Ηράκλειο" },
+    { name: "Creta24", url: wpSearch("www.creta24.gr"), prefecture: "Ηράκλειο" },
+    { name: "Άνοιγμα", url: "https://www.anoigma.gr/feed", prefecture: "Ηράκλειο" },
+    { name: "Anogi.gr", url: wpSearch("www.anogi.gr"), prefecture: "Ρέθυμνο" },
     // Όλη η Πελοπόννησος
-    { name: "Περιφέρεια Πελοποννήσου", url: "https://www.ppel.gov.gr/feed", prefecture: null },
+    { name: "Περιφέρεια Πελοποννήσου", url: "https://www.ppel.gov.gr/feed", prefecture: "Αρκαδία" },
     // Google News: αναζήτηση σε όλα τα ελληνικά sites (μόνο τίτλοι· ο σύνδεσμος ανοίγει το αρχικό άρθρο)
-    ...["Αρκαδία", "Λακωνία", "Μεσσηνία", "Αργολίδα", "Κορινθία", "Ηλεία", "Αχαΐα"].map((p) => ({
+    ...["Αρκαδία", "Λακωνία", "Μεσσηνία", "Αργολίδα", "Κορινθία", "Ηλεία", "Αχαΐα", "Χανιά", "Ρέθυμνο", "Ηράκλειο", "Λασίθι"].map((p) => ({
         name: `Google News · ${p}`, url: gnews(`(πανηγύρι OR γλέντι OR "λαϊκή βραδιά") ${p} when:30d`), prefecture: p, titlesOnly: true,
     })),
 ];

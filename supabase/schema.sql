@@ -290,3 +290,21 @@ create table if not exists public.import_log (
 alter table public.import_log enable row level security;
 drop policy if exists "import_log: διαχειριστές διαβάζουν" on public.import_log;
 create policy "import_log: διαχειριστές διαβάζουν" on public.import_log for select to authenticated using (public.is_admin());
+
+-- ---------- Περιοχές (ανοίγουν/κλείνουν από τον διαχειριστή) ----------
+-- Supabase → Table Editor → regions → αλλάξτε το «enabled» (true/false). Κλειστή περιοχή = τα χωριά και οι
+-- εκδηλώσεις της δεν φαίνονται στην εφαρμογή και η αυτόματη άντληση δεν διαβάζει τις πηγές της.
+-- Τίποτα δεν σβήνεται: ανοίγοντάς την ξανά, όλα επανέρχονται.
+create table if not exists public.regions (
+    area        text primary key,
+    enabled     boolean not null default true,
+    prefectures text[]  not null,
+    sort        integer not null default 0
+);
+alter table public.regions enable row level security;
+drop policy if exists "regions: όλοι διαβάζουν" on public.regions;
+create policy "regions: όλοι διαβάζουν" on public.regions for select using (true);
+insert into public.regions (area, enabled, prefectures, sort) values
+    ('Πελοπόννησος', true, '{Αρκαδία,Αργολίδα,Κορινθία,Λακωνία,Μεσσηνία,Ηλεία,Αχαΐα}', 1),
+    ('Κρήτη',        true, '{Χανιά,Ρέθυμνο,Ηράκλειο,Λασίθι}', 2)
+on conflict (area) do nothing;

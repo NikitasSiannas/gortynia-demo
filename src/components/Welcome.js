@@ -6,7 +6,7 @@ import { dateParts, formatDate, formatTime, styleFor } from "../lib/celebrations
  * Αρχική οθόνη: μεγάλη φωτογραφία χωριού, οι επόμενες εκδηλώσεις και σύνδεση (Google / email).
  * Αν ο επισκέπτης ήρθε από κοινοποιημένο σύνδεσμο, του δείχνουμε ποια εκδήλωση του έστειλαν.
  */
-export default function Welcome({ photo, upcoming, villageById, linked, stats, dbEnabled, onGuest, onGallery }) {
+export default function Welcome({ photo, upcoming, villageById, linked, stats, dbEnabled, areaText = "Πελοπόννησο", onGuest, onGallery }) {
     const linkedVillage = linked ? villageById[linked.village_id] : null;
     const linkedStyle = linked ? styleFor(linked.celebration_type) : null;
 
@@ -27,7 +27,7 @@ export default function Welcome({ photo, upcoming, villageById, linked, stats, d
                         </h1>
                     </div>
                     <p className="mt-4 max-w-md text-lg text-white/85 animate-fade-in-up" style={{ animationDelay: "120ms" }}>
-                        Πανηγύρια, λαϊκές βραδιές και πάρτυ σε όλη την Πελοπόννησο — σε έναν χάρτη.
+                        Πανηγύρια, λαϊκές βραδιές και πάρτυ σε όλη την {areaText} — σε έναν χάρτη.
                     </p>
                     {stats && (
                         <div className="mt-5 flex flex-wrap gap-2 text-sm animate-fade-in-up" style={{ animationDelay: "200ms" }}>

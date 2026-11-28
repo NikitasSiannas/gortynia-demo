@@ -29,7 +29,7 @@ function IngestBox({ onDone }) {
         <div className="mb-4 rounded-2xl bg-gradient-to-r from-amber-50 to-rose-50 p-3 text-sm ring-1 ring-amber-200/70 dark:from-amber-500/10 dark:to-rose-500/10 dark:ring-amber-500/20">
             <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-0 flex-1 text-stone-700 dark:text-stone-200">
-                    🤖 <strong>Αυτόματη άντληση</strong> από 26 πηγές (τοπικά sites, δήμοι, Google News) κάθε πρωί. Ό,τι βρεθεί έρχεται εδώ για έγκριση.
+                    🤖 <strong>Αυτόματη άντληση</strong> από τοπικά sites, δήμους και Google News κάθε πρωί. Ό,τι βρεθεί έρχεται εδώ για έγκριση.
                 </p>
                 <button onClick={go} disabled={busy} className="btn-primary shrink-0 text-sm disabled:opacity-60">{busy ? "Αναζήτηση…" : "🔎 Αναζήτηση τώρα"}</button>
             </div>
